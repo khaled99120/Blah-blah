@@ -1,0 +1,64 @@
+--// GUI and Fly Script for Delta Roblox
+
+-- Services
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+-- Variables
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+local flying = false
+local speed = 50
+local bodyGyro, bodyVelocity
+
+-- GUI Setup
+local screenGui = Instance.new("ScreenGui", game.CoreGui)
+screenGui.ResetOnSpawn = false
+
+local flyButton = Instance.new("TextButton")
+flyButton.Size = UDim2.new(0, 100, 0, 50)
+flyButton.Position = UDim2.new(0.4, 0, 0.9, 0)
+flyButton.Text = "Fly"
+flyButton.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+flyButton.TextColor3 = Color3.new(1, 1, 1)
+flyButton.Font = Enum.Font.SourceSansBold
+flyButton.TextSize = 22
+flyButton.Draggable = true
+flyButton.Parent = screenGui
+
+-- Fly Function
+local function toggleFly()
+	flying = not flying
+	flyButton.Text = flying and "Stop" or "Fly"
+
+	if flying then
+		bodyGyro = Instance.new("BodyGyro")
+		bodyGyro.P = 9e4
+		bodyGyro.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+		bodyGyro.cframe = humanoidRootPart.CFrame
+		bodyGyro.Parent = humanoidRootPart
+
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.velocity = Vector3.zero
+		bodyVelocity.maxForce = Vector3.new(9e9, 9e9, 9e9)
+		bodyVelocity.Parent = humanoidRootPart
+
+		RunService:BindToRenderStep("Flying", Enum.RenderPriority.Input.Value, function()
+			if flying then
+				local moveDir = UIS:GetFocusedTextBox() and Vector3.zero or player:GetMouse().Hit.LookVector
+				bodyVelocity.velocity = moveDir * speed
+				bodyGyro.CFrame = workspace.CurrentCamera.CFrame
+			end
+		end)
+	else
+		if bodyGyro then bodyGyro:Destroy() end
+		if bodyVelocity then bodyVelocity:Destroy() end
+		RunService:UnbindFromRenderStep("Flying")
+	end
+end
+
+-- Connect Button
+flyButton.MouseButton1Click:Connect(toggleFly)
